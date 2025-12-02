@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ashik's Glass OS | Transparent Demo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- THEME VARIABLES --- */
+        :root {
+            --bg-gradient: linear-gradient(-45deg, #ff9a9e, #fad0c4, #a18cd1, #fbc2eb, #8fd3f4);
+            /* Darker Glass for Cards to ensure text readability */
+            --glass-card: rgba(0, 0, 0, 0.4); 
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-high: rgba(255, 255, 255, 0.1);
+            --text-main: #fff;
+            --text-muted: #ddd;
+            
+            /* Brand Accents */
+            --fb: #1877F2; --yt: #FF0000; --tw: #1DA1F2; --gh: #2dba4e;
+            --rd: #FF4500; --in: #C13584; --wa: #25D366; --ms: #00B2FF;
+            --vb: #665CAC; --sk: #00AFF0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background: var(--bg-gradient); background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite; height: 100vh;
+            display: flex; justify-content: center; align-items: center; overflow: hidden;
+            color: var(--text-main);
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        /* --- MAIN PLATE (The Window) --- */
+        .plate {
+            width: 96vw; height: 94vh; display: flex;
+            background: rgba(20, 20, 20, 0.2); /* Very transparent main container */
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border); border-radius: 16px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.3); overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 75px; background: rgba(0,0,0,0.2); border-right: 1px solid var(--glass-border);
+            display: flex; flex-direction: column; padding: 20px 0; transition: width 0.3s ease;
+            z-index: 100; overflow-y: auto; flex-shrink: 0;
+        }
+        .sidebar:hover { width: 220px; background: rgba(0,0,0,0.6); }
+        
+        .nav-item {
+            padding: 14px 0 14px 24px; display: flex; align-items: center; cursor: pointer;
+            color: var(--text-muted); transition: 0.2s; white-space: nowrap; position: relative;
+        }
+        .nav-item i { width: 30px; font-size: 1.4rem; margin-right: 15px; text-align: center; text-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+        .nav-item span { opacity: 0; transition: 0.2s; font-weight: 500; font-size: 0.95rem; text-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        .sidebar:hover .nav-item span { opacity: 1; }
+        .nav-item:hover { color: #fff; background: rgba(255,255,255,0.1); }
+        .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; border-left: 4px solid currentColor; }
+
+        /* --- CONTENT AREA --- */
+        .main-view { flex: 1; position: relative; overflow: hidden; }
+        .app-screen {
+            position: absolute; inset: 0; padding: 0; overflow-y: auto;
+            opacity: 0; transform: scale(0.95); transition: 0.3s ease; pointer-events: none;
+            display: flex; flex-direction: column;
+        }
+        .app-screen.active { opacity: 1; transform: scale(1); pointer-events: all; }
+
+        /* --- UI COMPONENTS (Transparent) --- */
+        .scroll-container { padding: 20px; overflow-y: auto; height: 100%; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background-color: #444; background-size: cover; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+        .btn { border: none; border-radius: 20px; cursor: pointer; font-weight: 600; transition: 0.2s; padding: 8px 16px; }
+        .btn:active { transform: scale(0.95); }
+
+        /* Transparent Cards */
+        .glass-card {
+            background: var(--glass-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(5px);
+        }
+
+        /* --- FACEBOOK --- */
+        .fb-feed { max-width: 600px; margin: 0 auto; }
+        .fb-input { width: 100%; background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); padding: 10px 15px; border-radius: 20px; color: white; outline: none; }
+        .fb-actions { display: flex; border-top: 1px solid var(--glass-border); margin-top: 10px; padding-top: 10px; }
+        .fb-btn { flex: 1; text-align: center; cursor: pointer; color: #ddd; padding: 5px; border-radius: 5px; }
+        .fb-btn:hover { background: rgba(255,255,255,0.1); }
+        .fb-btn.liked { color: var(--fb); font-weight: bold; }
+
+        /* --- YOUTUBE --- */
+        .yt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+        .yt-thumb { height: 150px; background: rgba(0,0,0,0.3); border-radius: 8px; position: relative; overflow: hidden; margin-bottom: 8px; border: 1px solid var(--glass-border); }
+        .yt-thumb img { width: 100%; height: 100%; object-fit: cover; transition: 0.3s; opacity: 0.8; }
+        .yt-card:hover .yt-thumb img { opacity: 1; transform: scale(1.05); }
+
+        /* --- TWITTER --- */
+        .tw-feed { max-width: 600px; margin: 0 auto; border-left: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border); min-height: 100vh; background: rgba(0,0,0,0.1); }
+        .tw-post { padding: 15px; border-bottom: 1px solid var(--glass-border); display: flex; gap: 12px; }
+        .tw-act { margin-right: 20px; cursor: pointer; font-size: 0.85rem; color: #bbb; transition: 0.2s; }
+        .tw-act:hover { color: var(--tw); }
+
+        /* --- INSTAGRAM --- */
+        .ig-feed { max-width: 480px; margin: 0 auto; }
+        .ig-stories { display: flex; gap: 15px; padding: 10px 0 20px 0; overflow-x: auto; scrollbar-width: none; }
+        .story-ring { width: 64px; height: 64px; border-radius: 50%; padding: 2px; background: linear-gradient(45deg, #f09433, #bc1888); cursor: pointer; }
+        .story-img { width: 100%; height: 100%; border-radius: 50%; border: 2px solid #000; background-size: cover; }
+
+        /* --- CHAT (INTELLIGENT) --- */
+        .chat-layout {
+            display: flex; flex-direction: column; height: 100%; max-width: 900px; margin: 0 auto;
+            background: rgba(0,0,0,0.2); border-left: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border);
+        }
+        .chat-header { padding: 15px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 15px; background: rgba(0,0,0,0.3); }
+        .chat-area { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        /* Chat Bubbles need to be visible but transparent */
+        .msg { max-width: 70%; padding: 10px 15px; border-radius: 12px; font-size: 0.95rem; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.5); backdrop-filter: blur(5px); }
+        .msg.in { background: rgba(80, 80, 80, 0.5); border: 1px solid rgba(255,255,255,0.1); align-self: flex-start; border-bottom-left-radius: 2px; }
+        .msg.out { background: rgba(0, 150, 255, 0.4); border: 1px solid rgba(255,255,255,0.2); align-self: flex-end; border-bottom-right-radius: 2px; }
+        .msg img { border-radius: 8px; margin-top: 5px; max-width: 100%; border: 1px solid var(--glass-border); }
+
+        .chat-input-bar { padding: 15px; background: rgba(0,0,0,0.3); display: flex; gap: 10px; border-top: 1px solid var(--glass-border); }
+        .chat-field { flex: 1; background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); padding: 12px; border-radius: 25px; color: white; outline: none; }
+
+        /* --- MODALS (Video Player / Profile) --- */
+        .modal {
+            display: none; position: fixed; inset: 0; z-index: 500;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+            align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background: rgba(20,20,20,0.8); border: 1px solid var(--glass-border);
+            padding: 20px; border-radius: 12px; width: 90%; max-width: 600px;
+            text-align: center;
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+
+    </style>
+</head>
+<body>
+
+<div class="plate">
+    <nav class="sidebar">
+        <div class="nav-item active" onclick="switchApp('facebook', '--fb')"><i class="fab fa-facebook-f" style="color:var(--fb)"></i><span>Facebook</span></div>
+        <div class="nav-item" onclick="switchApp('youtube', '--yt')"><i class="fab fa-youtube" style="color:var(--yt)"></i><span>YouTube</span></div>
+        <div class="nav-item" onclick="switchApp('twitter', '--tw')"><i class="fab fa-twitter" style="color:var(--tw)"></i><span>Twitter / X</span></div>
+        <div class="nav-item" onclick="switchApp('github', '--gh')"><i class="fab fa-github" style="color:var(--gh)"></i><span>GitHub</span></div>
+        <div class="nav-item" onclick="switchApp('reddit', '--rd')"><i class="fab fa-reddit-alien" style="color:var(--rd)"></i><span>Reddit</span></div>
+        <div class="nav-item" onclick="switchApp('instagram', '--in')"><i class="fab fa-instagram" style="color:var(--in)"></i><span>Instagram</span></div>
+        <div class="nav-item" onclick="switchApp('whatsapp', '--wa')"><i class="fab fa-whatsapp" style="color:var(--wa)"></i><span>WhatsApp</span></div>
+        <div class="nav-item" onclick="switchApp('messenger', '--ms')"><i class="fab fa-facebook-messenger" style="color:var(--ms)"></i><span>Messenger</span></div>
+        <div class="nav-item" onclick="switchApp('viber', '--vb')"><i class="fab fa-viber" style="color:var(--vb)"></i><span>Viber</span></div>
+        <div class="nav-item" onclick="switchApp('skype', '--sk')"><i class="fab fa-skype" style="color:var(--sk)"></i><span>Skype</span></div>
+    </nav>
+
+    <div class="main-view">
+
+        <div id="facebook" class="app-screen active">
+            <div class="scroll-container fb-feed">
+                <div class="glass-card">
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <div class="avatar" style="background-image: url('https://i.pravatar.cc/150?img=11');"></div>
+                        <input type="text" class="fb-input" id="fb-txt" placeholder="What's on your mind, Ashik?">
+                    </div>
+                    <div style="text-align:right; margin-top:10px;">
+                        <button class="btn" style="background:var(--fb); color:white;" onclick="postFB()">Post</button>
+                    </div>
+                </div>
+                <div id="fb-posts"></div>
+            </div>
+        </div>
+
+        <div id="youtube" class="app-screen">
+            <div class="scroll-container">
+                <div class="glass-card" style="margin-bottom:20px; display:flex; align-items:center; gap:10px;">
+                    <i class="fab fa-youtube" style="color:red; font-size:2rem;"></i>
+                    <h2>Trending Now</h2>
+                </div>
+                <div id="yt-grid" class="yt-grid"></div>
+            </div>
+        </div>
+
+        <div id="twitter" class="app-screen">
+            <div class="scroll-container" style="padding:0;">
+                <div class="tw-feed" id="tw-feed">
+                    <div style="padding:15px; border-bottom:1px solid var(--glass-border); font-weight:bold; font-size:1.2rem;">Home</div>
+                    </div>
+            </div>
+        </div>
+
+        <div id="instagram" class="app-screen">
+            <div class="scroll-container">
+                <div class="ig-feed">
+                    <div class="ig-stories" id="ig-stories"></div>
+                    <div id="ig-posts"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="github" class="app-screen">
+            <div class="scroll-container">
+                <div class="glass-card" style="max-width:900px; margin:0 auto; display:flex; gap:20px; align-items:flex-start;">
+                    <div style="width:200px; text-align:center;">
+                        <div class="avatar" style="width:150px; height:150px; margin:0 auto 10px; background-image: url('https://avatars.githubusercontent.com/u/74042880?v=4');"></div>
+                        <h2>Ashik Islam</h2>
+                        <p style="color:#aaa;">ashik_dev</p>
+                        <button class="btn" style="width:100%; margin-top:10px; background:rgba(255,255,255,0.1); color:white; border:1px solid var(--glass-border);">Edit Profile</button>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                            <h3>Repositories</h3>
+                            <button class="btn" style="background:var(--gh); color:white;" onclick="addRepo()">New</button>
+                        </div>
+                        <div id="gh-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="whatsapp" class="app-screen"><div class="chat-layout" id="chat-layout-wa"></div></div>
+        <div id="messenger" class="app-screen"><div class="chat-layout" id="chat-layout-ms"></div></div>
+        <div id="viber" class="app-screen"><div class="chat-layout" id="chat-layout-vb"></div></div>
+        <div id="skype" class="app-screen"><div class="chat-layout" id="chat-layout-sk"></div></div>
+        <div id="reddit" class="app-screen"><div class="scroll-container" id="rd-feed" style="max-width:700px; margin:0 auto;"></div></div>
+
+    </div>
+</div>
+
+<div id="video-modal" class="modal" onclick="this.style.display='none'">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div style="background:black; height:300px; display:flex; align-items:center; justify-content:center; border-radius:8px; margin-bottom:10px;">
+            <i class="fas fa-play-circle" style="color:white; font-size:4rem;"></i>
+        </div>
+        <h3 id="vm-title">Video Title</h3>
+        <p id="vm-desc" style="color:#aaa;">Video description goes here...</p>
+        <button class="btn" style="background:red; color:white; margin-top:15px;" onclick="document.getElementById('video-modal').style.display='none'">Close Player</button>
+    </div>
+</div>
+
+<script>
+    // --- 1. GENERATOR DATA ---
+    const users = ["John Doe", "Sarah Creative", "TechLead", "GamerPro", "PixelArtist", "CodeMaster"];
+    const titles = ["React 2025 Tutorial", "My Desk Setup", "Valorant Highlights", "Coding ASMR", "Dark Mode Everything"];
+    
+    const rImg = (i) => `https://i.pravatar.cc/150?img=${i}`;
+    const rPost = (i) => `https://picsum.photos/600/400?random=${i}`;
+    const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    // --- 2. INITIALIZATION ---
+    window.onload = () => {
+        renderFacebook();
+        renderYouTube();
+        renderTwitter();
+        renderInstagram();
+        renderGitHub();
+        renderReddit();
+        // Initialize chats with the user name/color
+        initChat('wa', 'Client Mark', 'var(--wa)');
+        initChat('ms', 'Sarah Design', 'var(--ms)');
+        initChat('vb', 'Mom', 'var(--vb)');
+        initChat('sk', 'Project Manager', 'var(--sk)');
+    };
+
+    // --- 3. RENDER FUNCTIONS ---
+
+    function renderFacebook() {
+        let html = '';
+        for(let i=0; i<15; i++) {
+            html += `
+            <div class="glass-card">
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <div class="avatar" style="background-image: url('${rImg(i+10)}');"></div>
+                    <div><div style="font-weight:bold">${rand(users)}</div><div style="font-size:0.8rem; color:#aaa">${i+1}h ago</div></div>
+                </div>
+                <div style="margin-bottom:10px;">Just checking out this transparent OS design. It feels so futuristic! what do you think? #${i}</div>
+                ${i%3===0 ? `<img src="${rPost(i)}" style="width:100%; border-radius:8px;">` : ''}
+                <div class="fb-actions">
+                    <div class="fb-btn" onclick="this.classList.toggle('liked'); this.innerHTML = this.classList.contains('liked') ? '<i class=\'fas fa-thumbs-up\'></i> Liked' : '<i class=\'far fa-thumbs-up\'></i> Like'">
+                        <i class="far fa-thumbs-up"></i> Like
+                    </div>
+                    <div class="fb-btn"><i class="far fa-comment"></i> Comment</div>
+                </div>
+            </div>`;
+        }
+        document.getElementById('fb-posts').innerHTML = html;
+    }
+
+    function renderYouTube() {
+        let html = '';
+        for(let i=0; i<40; i++) {
+            html += `
+            <div class="yt-card" onclick="playVideo('${titles[i%5]}')">
+                <div class="yt-thumb">
+                    <img src="https://picsum.photos/300/200?random=${i+50}">
+                    <i class="fas fa-play" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:white; opacity:0.7; font-size:2rem;"></i>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <div class="avatar" style="width:30px; height:30px; background-image: url('${rImg(i)}');"></div>
+                    <div>
+                        <div style="font-weight:bold; font-size:0.9rem; line-height:1.2; margin-bottom:4px;">${titles[i%5]} - Episode ${i}</div>
+                        <div style="font-size:0.8rem; color:#bbb;">${rand(users)} • ${Math.floor(Math.random()*500)}K views</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+        document.getElementById('yt-grid').innerHTML = html;
+    }
+
+    function renderTwitter() {
+        let html = '<div style="padding:15px; border-bottom:1px solid var(--glass-border); font-weight:bold; font-size:1.2rem;">Home</div>';
+        for(let i=0; i<20; i++) {
+            html += `
+            <div class="tw-post">
+                <div class="avatar" style="background-image: url('${rImg(i+20)}');"></div>
+                <div style="flex:1;">
+                    <div style="margin-bottom:4px;"><b>${rand(users)}</b> <span style="color:#bbb">@user${i} · ${i}m</span></div>
+                    <div>Working on a new open source project. The transparency effects are tricky but worth it! 🚀 #coding</div>
+                    <div style="margin-top:10px; display:flex;">
+                        <span class="tw-act"><i class="far fa-comment"></i> ${i}</span>
+                        <span class="tw-act"><i class="fas fa-retweet"></i> ${i*2}</span>
+                        <span class="tw-act" onclick="this.style.color='red'"><i class="far fa-heart"></i> ${i*10}</span>
+                    </div>
+                </div>
+            </div>`;
+        }
+        document.getElementById('tw-feed').innerHTML = html;
+    }
+
+    function renderInstagram() {
+        // Stories
+        let stories = '';
+        for(let i=0; i<10; i++) {
+            stories += `<div style="text-align:center; min-width:70px;"><div class="story-ring"><div class="story-img" style="background-image: url('${rImg(i+30)}');"></div></div><span style="font-size:0.8rem;">user_${i}</span></div>`;
+        }
+        document.getElementById('ig-stories').innerHTML = stories;
+
+        // Posts
+        let posts = '';
+        for(let i=0; i<10; i++) {
+            posts += `
+            <div class="glass-card" style="padding:0; overflow:hidden;">
+                <div style="padding:10px; display:flex; align-items:center; gap:10px;">
+                    <div class="avatar" style="width:30px; height:30px; background-image: url('${rImg(i)}');"></div>
+                    <div style="font-weight:bold; font-size:0.9rem;">gram_user_${i}</div>
+                </div>
+                <img src="${rPost(i+10)}" style="width:100%; display:block;">
+                <div style="padding:10px; font-size:1.4rem; display:flex; gap:15px;">
+                    <i class="far fa-heart" onclick="this.classList.toggle('fas'); this.classList.toggle('far'); this.style.color = this.classList.contains('fas')?'red':'white'"></i>
+                    <i class="far fa-comment"></i>
+                    <i class="far fa-paper-plane"></i>
+                </div>
+                <div style="padding:0 10px 10px; font-size:0.9rem;">
+                    <b>${Math.floor(Math.random()*5000)} likes</b><br>
+                    <b>gram_user_${i}</b> Living the transparent life! ✨
+                </div>
+            </div>`;
+        }
+        document.getElementById('ig-posts').innerHTML = posts;
+    }
+
+    function renderGitHub() {
+        let html = '';
+        const repos = ["glass-os-demo", "react-transparent", "php-automation-bot", "laravel-ecommerce"];
+        repos.forEach((repo, i) => {
+            html += `
+            <div class="glass-card" style="display:flex; justify-content:space-between;">
+                <div>
+                    <a href="#" style="color:#58a6ff; font-weight:bold; text-decoration:none; font-size:1.1rem;">${repo}</a>
+                    <div style="font-size:0.85rem; color:#bbb; margin-top:5px;">A realistic demo repository.</div>
+                    <div style="margin-top:10px; font-size:0.8rem; color:#888;">
+                        <span style="display:inline-block; width:10px; height:10px; background:gold; border-radius:50%; margin-right:5px;"></span> JavaScript
+                        <span style="margin-left:15px;"><i class="far fa-star"></i> ${Math.floor(Math.random()*100)}</span>
+                    </div>
+                </div>
+                <button class="btn" style="height:30px; background:rgba(255,255,255,0.1); color:white; border:1px solid var(--glass-border); font-size:0.8rem;">Star</button>
+            </div>`;
+        });
+        document.getElementById('gh-list').innerHTML = html;
+    }
+
+    function renderReddit() {
+        let html = '';
+        for(let i=0; i<20; i++){
+            html += `
+            <div class="glass-card" style="display:flex; gap:10px;">
+                <div style="width:40px; text-align:center; background:rgba(0,0,0,0.2); border-radius:8px; padding-top:10px;">
+                    <i class="fas fa-arrow-up"></i><br><span style="font-weight:bold">${Math.floor(Math.random()*999)}</span><br><i class="fas fa-arrow-down"></i>
+                </div>
+                <div>
+                    <div style="font-size:0.75rem; color:#aaa;">r/webdev • Posted by u/dev_ashik</div>
+                    <h3 style="margin:5px 0;">How do I make a completely transparent UI?</h3>
+                    <div style="font-size:0.85rem; color:#ccc; margin-top:5px;"><i class="fas fa-comment-alt"></i> 45 Comments</div>
+                </div>
+            </div>`;
+        }
+        document.getElementById('rd-feed').innerHTML = html;
+    }
+
+    // --- 4. INTERACTIVE FUNCTIONS ---
+
+    function switchApp(id, colorVar) {
+        document.querySelectorAll('.nav-item').forEach(n => {
+            n.classList.remove('active');
+            n.style.borderLeft = 'none';
+            n.style.color = '';
+        });
+        event.currentTarget.classList.add('active');
+        event.currentTarget.style.color = `var(${colorVar})`;
+        
+        document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function postFB() {
+        const txt = document.getElementById('fb-txt').value;
+        if(!txt) return;
+        const html = `
+        <div class="glass-card" style="border:1px solid gold;">
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <div class="avatar" style="background-image: url('https://avatars.githubusercontent.com/u/74042880?v=4');"></div>
+                <div><div style="font-weight:bold">Ashik Islam</div><div style="font-size:0.8rem; color:#aaa">Just now</div></div>
+            </div>
+            <div style="margin-bottom:10px;">${txt}</div>
+            <div class="fb-actions">
+                 <div class="fb-btn"><i class="far fa-thumbs-up"></i> Like</div>
+            </div>
+        </div>`;
+        document.getElementById('fb-posts').insertAdjacentHTML('afterbegin', html);
+        document.getElementById('fb-txt').value = '';
+    }
+
+    function addRepo() {
+        const name = prompt("Repo Name:");
+        if(!name) return;
+        const html = `
+        <div class="glass-card" style="display:flex; justify-content:space-between; border:1px solid gold;">
+            <div>
+                <a href="#" style="color:#58a6ff; font-weight:bold; text-decoration:none; font-size:1.1rem;">${name}</a>
+                <div style="font-size:0.85rem; color:#bbb; margin-top:5px;">Newly created repository.</div>
+                <div style="margin-top:10px; font-size:0.8rem; color:#888;">
+                     <span>Just now</span>
+                </div>
+            </div>
+        </div>`;
+        document.getElementById('gh-list').insertAdjacentHTML('afterbegin', html);
+    }
+
+    function playVideo(title) {
+        document.getElementById('video-modal').style.display = 'flex';
+        document.getElementById('vm-title').innerText = title;
+    }
+
+    // --- 5. INTELLIGENT CHAT ENGINE ---
+
+    function initChat(id, name, color) {
+        const layout = document.getElementById('chat-layout-'+id);
+        layout.innerHTML = `
+            <div class="chat-header">
+                <div class="avatar" style="background:${color}; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold;">${name[0]}</div>
+                <div><div style="font-weight:bold">${name}</div><div style="font-size:0.8rem; opacity:0.7">Online</div></div>
+            </div>
+            <div class="chat-area" id="chat-box-${id}">
+                <div class="msg in">Hello Ashik! How can I help you?</div>
+            </div>
+            <div class="chat-input-bar">
+                <input type="text" class="chat-field" id="input-${id}" placeholder="Type a message..." onkeypress="handleEnter(event, '${id}')">
+                <button class="btn" style="background:${color}; color:white; border-radius:50%; width:40px; height:40px; padding:0;" onclick="sendMsg('${id}')"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        `;
+    }
+
+    function handleEnter(e, id) {
+        if(e.key === 'Enter') sendMsg(id);
+    }
+
+    function sendMsg(id) {
+        const input = document.getElementById('input-'+id);
+        const text = input.value.trim();
+        if(!text) return;
+        
+        const box = document.getElementById('chat-box-'+id);
+        
+        // User Message
+        box.innerHTML += `<div class="msg out">${text}</div>`;
+        input.value = '';
+        box.scrollTop = box.scrollHeight;
+
+        // AI Response Logic
+        setTimeout(() => {
+            const reply = getAIResponse(text);
+            box.innerHTML += `<div class="msg in">${reply}</div>`;
+            box.scrollTop = box.scrollHeight;
+        }, 1000);
+    }
+
+    function getAIResponse(text) {
+        const t = text.toLowerCase();
+        
+        // Context Aware Logic
+        if(t.includes('photo') || t.includes('pic') || t.includes('image')) {
+            return `Sure! Check this out:<br><img src="https://picsum.photos/200/150?random=${Math.random()}">`;
+        }
+        if(t.includes('hi') || t.includes('hello') || t.includes('hey')) return "Hey there! 👋";
+        if(t.includes('how are you')) return "I'm just a demo AI, but I'm functioning perfectly! 🚀";
+        if(t.includes('time')) return "It's currently " + new Date().toLocaleTimeString();
+        if(t.includes('name')) return "I am the Glass OS Assistant.";
+        if(t.includes('sad') || t.includes('bad')) return "I'm sorry to hear that. Sending you good vibes! ✨";
+        if(t.includes('happy') || t.includes('good') || t.includes('great')) return "That's awesome to hear! Keep smiling. 😄";
+        if(t.includes('thank')) return "You're welcome, Ashik!";
+        if(t.includes('design') || t.includes('ui')) return "Glad you like the transparent design!";
+        if(t.includes('code') || t.includes('work')) return "Don't work too hard! Remember to take breaks.";
+        
+        // Default Fallbacks
+        const fallbacks = [
+            "That's interesting!",
+            "Could you tell me more?",
+            "I'm listening...",
+            "Got it.",
+            "Cool!",
+            "Okay."
+        ];
+        return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+    }
+
+</script>
+
+</body>
+</html>
